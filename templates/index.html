@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bilibili视频下载器</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .url-input {
+            margin-bottom: 10px;
+        }
+        .video-item {
+            margin-bottom: 15px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .progress {
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container mt-5">
+        <!-- 导航栏 -->
+        <nav class="navbar navbar-expand-lg navbar-light bg-light mb-4">
+            <div class="container-fluid">
+                <a class="navbar-brand" href="/">
+                    <i class="fas fa-tools"></i> 工具箱
+                </a>
+                <div class="navbar-nav ms-auto">
+                    <a class="nav-link active" href="/">
+                        <i class="fas fa-download"></i> Bilibili下载器
+                    </a>
+                    <a class="nav-link" href="/audio-to-text">
+                        <i class="fas fa-microphone"></i> 音频转文本
+                    </a>
+                </div>
+            </div>
+        </nav>
+
+        <h1 class="mb-4">
+            <i class="fas fa-download"></i> Bilibili视频下载器
+        </h1>
+
+        <!-- 功能介绍卡片 -->
+        <div class="row mb-4">
+            <div class="col-md-8">
+                <div class="alert alert-info" role="alert">
+                    <strong>注意：</strong>未登录状态下只能下载较低清晰度的视频。如需下载高清晰度视频，请先在浏览器中登录BiliBili，然后重新启动此程序。
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="card">
+                    <div class="card-body text-center">
+                        <h5 class="card-title">
+                            <i class="fas fa-microphone text-primary"></i> 新功能
+                        </h5>
+                        <p class="card-text">音频转文本功能已上线！</p>
+                        <a href="/audio-to-text" class="btn btn-primary">
+                            <i class="fas fa-arrow-right"></i> 立即体验
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-4">
+            <div id="urlInputs">
+                <div class="url-input">
+                    <input type="text" class="form-control" placeholder="输入Bilibili视频链接">
+                </div>
+            </div>
+            <div class="mb-3">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" value="" id="uploadToDrive">
+                    <label class="form-check-label" for="uploadToDrive">
+                        自动上传到Google云盘
+                    </label>
+                </div>
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" value="" id="extractAudio">
+                    <label class="form-check-label" for="extractAudio">
+                        提取音频文件
+                    </label>
+                </div>
+                <div id="audioOptions" class="mt-2" style="display: none;">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label for="audioFormat" class="form-label">音频格式:</label>
+                            <select class="form-control" id="audioFormat">
+                                <option value="mp3">MP3</option>
+                                <option value="aac">AAC</option>
+                                <option value="wav">WAV</option>
+                                <option value="m4a">M4A</option>
+                                <option value="ogg">OGG</option>
+                                <option value="flac">FLAC</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="audioQuality" class="form-label">音频质量:</label>
+                            <select class="form-control" id="audioQuality">
+                                <option value="128">128k (标准)</option>
+                                <option value="192" selected>192k (高质量)</option>
+                                <option value="256">256k (超高质量)</option>
+                                <option value="320">320k (最高质量)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div id="driveStatus" class="text-muted mt-2"></div>
+            </div>
+            <button class="btn btn-secondary" onclick="addUrlInput()">添加更多链接</button>
+            <button class="btn btn-primary" onclick="getVideoInfo()">获取视频信息</button>
+        </div>
+
+        <div id="videoList"></div>
+    </div>
+
+    <script>
+        // Check Google Drive authentication status on page load
+        window.onload = function() {
+            checkGoogleDriveStatus();
+            setupEventListeners();
+        };
+
+        function setupEventListeners() {
+            // Toggle audio options visibility
+            document.getElementById('extractAudio').addEventListener('change', function() {
+                const audioOptions = document.getElementById('audioOptions');
+                audioOptions.style.display = this.checked ? 'block' : 'none';
+            });
+        }
+
+        async function checkGoogleDriveStatus() {
+            try {
+                const response = await fetch('/api/google-drive-status');
+                const data = await response.json();
+                const statusDiv = document.getElementById('driveStatus');
+
+                if (data.authenticated) {
+                    statusDiv.innerHTML = '<span class="text-success">✓ Google云盘已连接</span>';
+                } else {
+                    statusDiv.innerHTML = '<span class="text-warning">⚠ Google云盘未连接</span> <button class="btn btn-sm btn-outline-primary ms-2" onclick="authenticateGoogleDrive()">连接Google云盘</button>';
+                }
+            } catch (error) {
+                const statusDiv = document.getElementById('driveStatus');
+                statusDiv.innerHTML = '<span class="text-danger">✗ 无法检查Google云盘状态</span>';
+            }
+        }
+
+        async function authenticateGoogleDrive() {
+            try {
+                const response = await fetch('/api/google-drive-auth');
+                const data = await response.json();
+
+                if (data.auth_url) {
+                    const authWindow = window.open(data.auth_url, 'GoogleAuth', 'width=500,height=600');
+
+                    // Listen for the auth completion
+                    const checkClosed = setInterval(function() {
+                        if (authWindow.closed) {
+                            clearInterval(checkClosed);
+                            // Recheck status after a moment
+                            setTimeout(checkGoogleDriveStatus, 1000);
+                        }
+                    }, 1000);
+                } else {
+                    alert('无法获取Google认证链接');
+                }
+            } catch (error) {
+                alert('Google认证失败: ' + error);
+            }
+        }
+
+        function addUrlInput() {
+            const div = document.createElement('div');
+            div.className = 'url-input';
+            div.innerHTML = `<input type="text" class="form-control" placeholder="输入Bilibili视频链接">`;
+            document.getElementById('urlInputs').appendChild(div);
+        }
+
+        async function getVideoInfo() {
+            const inputs = document.querySelectorAll('.url-input input');
+            const urls = Array.from(inputs).map(input => input.value).filter(url => url);
+
+            if (urls.length === 0) {
+                alert('请输入至少一个视频链接');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/video-info', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ urls }),
+                });
+
+                const data = await response.json();
+                displayVideoInfo(data);
+            } catch (error) {
+                alert('获取视频信息失败: ' + error);
+            }
+        }
+
+        function displayVideoInfo(videos) {
+            const videoList = document.getElementById('videoList');
+            videoList.innerHTML = '';
+
+            videos.forEach((video, index) => {
+                const div = document.createElement('div');
+                div.className = 'video-item';
+
+                if (video.error) {
+                    div.innerHTML = `
+                        <p class="text-danger">错误: ${video.error}</p>
+                        <p>URL: ${video.url}</p>
+                    `;
+                } else {
+                    const formatOptions = video.formats
+                        .map(f => `<option value="${f.format_id}">${f.height}p (${f.ext}) - ${f.format_note}</option>`)
+                        .join('');
+
+                    div.innerHTML = `
+                        <h3>${video.title}</h3>
+                        <p>URL: ${video.url}</p>
+                        <div class="form-group">
+                            <label>选择清晰度:</label>
+                            <select class="form-control" id="format-${index}">
+                                ${formatOptions}
+                            </select>
+                        </div>
+                        <button class="btn btn-success mt-2 me-2" onclick="downloadVideo('${video.url}', ${index})">
+                            下载视频
+                        </button>
+                        <button class="btn btn-info mt-2" onclick="downloadAudioOnly('${video.url}', ${index})">
+                            仅下载音频
+                        </button>
+                        <div class="progress" style="display: none;">
+                            <div class="progress-bar" role="progressbar" style="width: 0%"></div>
+                        </div>
+                    `;
+                }
+
+                videoList.appendChild(div);
+            });
+        }
+
+        async function downloadVideo(url, index) {
+            const formatSelect = document.getElementById(`format-${index}`);
+            const format_id = formatSelect.value;
+            const uploadToDrive = document.getElementById('uploadToDrive').checked;
+            const extractAudio = document.getElementById('extractAudio').checked;
+            const audioFormat = document.getElementById('audioFormat').value;
+            const audioQuality = document.getElementById('audioQuality').value;
+            const videoItem = formatSelect.closest('.video-item');
+            const progressBar = videoItem.querySelector('.progress');
+            const progressBarInner = progressBar.querySelector('.progress-bar');
+
+            progressBar.style.display = 'block';
+            progressBarInner.textContent = '正在下载...';
+
+            try {
+                const requestBody = {
+                    url,
+                    format_id,
+                    upload_to_drive: uploadToDrive,
+                    extract_audio: extractAudio,
+                    audio_format: audioFormat,
+                    audio_quality: audioQuality
+                };
+
+                const response = await fetch('/api/download', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestBody),
+                });
+
+                const data = await response.json();
+                if (data.error) {
+                    if (data.auth_required) {
+                        alert('需要先连接Google云盘才能上传文件');
+                        checkGoogleDriveStatus(); // Refresh auth status
+                    } else {
+                        alert('下载失败: ' + data.error);
+                    }
+                } else {
+                    progressBarInner.textContent = '完成';
+                    progressBarInner.classList.add('bg-success');
+                    alert(data.message);
+                }
+            } catch (error) {
+                alert('下载失败: ' + error);
+            } finally {
+                progressBar.style.display = 'none';
+                progressBarInner.textContent = '';
+                progressBarInner.classList.remove('bg-success');
+            }
+        }
+
+        async function downloadAudioOnly(url, index) {
+            const uploadToDrive = document.getElementById('uploadToDrive').checked;
+            const audioFormat = document.getElementById('audioFormat').value;
+            const audioQuality = document.getElementById('audioQuality').value;
+            const videoItem = document.querySelectorAll('.video-item')[index];
+            const progressBar = videoItem.querySelector('.progress');
+            const progressBarInner = progressBar.querySelector('.progress-bar');
+
+            progressBar.style.display = 'block';
+            progressBarInner.textContent = '正在下载音频...';
+
+            try {
+                const requestBody = {
+                    url,
+                    upload_to_drive: uploadToDrive,
+                    audio_format: audioFormat,
+                    audio_quality: audioQuality
+                };
+
+                const response = await fetch('/api/download-audio', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(requestBody),
+                });
+
+                const data = await response.json();
+                if (data.error) {
+                    if (data.auth_required) {
+                        alert('需要先连接Google云盘才能上传文件');
+                        checkGoogleDriveStatus(); // Refresh auth status
+                    } else {
+                        alert('音频下载失败: ' + data.error);
+                    }
+                } else {
+                    progressBarInner.textContent = '完成';
+                    progressBarInner.classList.add('bg-success');
+                    alert(data.message);
+                }
+            } catch (error) {
+                alert('音频下载失败: ' + error);
+            } finally {
+                progressBar.style.display = 'none';
+                progressBarInner.textContent = '';
+                progressBarInner.classList.remove('bg-success');
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>音频转文本 - AI转录工具</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .header-section {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            color: white;
+            text-align: center;
+        }
+
+        .main-card {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+            overflow: hidden;
+        }
+
+        .upload-area {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 3rem 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9ff;
+            margin: 2rem;
+        }
+
+        .upload-area:hover, .upload-area.dragover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+            transform: translateY(-5px);
+        }
+
+        .upload-icon {
+            font-size: 4rem;
+            color: #667eea;
+            margin-bottom: 1rem;
+        }
+
+        .btn-custom {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            border: none;
+            border-radius: 25px;
+            padding: 0.75rem 2rem;
+            color: white;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .btn-custom:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.3);
+            color: white;
+        }
+
+        .btn-custom:disabled {
+            opacity: 0.6;
+            transform: none;
+        }
+
+        .options-card {
+            background: #f8f9ff;
+            border-radius: 15px;
+            padding: 2rem;
+            margin: 2rem;
+        }
+
+        .progress-card {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            margin: 2rem 0;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            display: none;
+        }
+
+        .custom-progress {
+            height: 10px;
+            border-radius: 5px;
+            background: #e9ecef;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.5s ease;
+            border-radius: 5px;
+        }
+
+        .result-card {
+            background: white;
+            border-radius: 15px;
+            padding: 2rem;
+            margin: 2rem 0;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            display: none;
+        }
+
+        .result-text {
+            background: #f8f9ff;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            padding: 1.5rem;
+            max-height: 400px;
+            overflow-y: auto;
+            line-height: 1.6;
+            margin-bottom: 1.5rem;
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+
+        .stat-item {
+            background: #f8f9ff;
+            padding: 1rem;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .file-info {
+            background: #e8f5e8;
+            border: 1px solid #c3e6c3;
+            border-radius: 10px;
+            padding: 1rem;
+            margin: 1rem 2rem;
+            display: none;
+        }
+
+        .navbar-custom {
+            background: rgba(255, 255, 255, 0.1) !important;
+            backdrop-filter: blur(10px);
+        }
+
+        .navbar-custom .navbar-brand,
+        .navbar-custom .nav-link {
+            color: white !important;
+        }
+
+        .navbar-custom .nav-link:hover {
+            color: #f8f9ff !important;
+        }
+
+        @media (max-width: 768px) {
+            .upload-area {
+                padding: 2rem 1rem;
+            }
+
+            .stats-row {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-custom">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-home"></i> 工具箱
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">
+                            <i class="fas fa-download"></i> Bilibili下载器
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/audio-to-text">
+                            <i class="fas fa-microphone"></i> 音频转文本
+                        </a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- 页面标题 -->
+        <div class="header-section">
+            <h1><i class="fas fa-microphone me-3"></i>音频转文本</h1>
+            <p class="lead mb-0">使用AI技术快速转录音频和视频文件为文字</p>
+        </div>
+
+        <!-- 主要功能卡片 -->
+        <div class="main-card">
+            <!-- 上传区域 -->
+            <div class="upload-area" id="uploadArea">
+                <div class="upload-icon">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                </div>
+                <h4>拖拽文件到此处或点击上传</h4>
+                <p class="text-muted mb-3">
+                    支持音频: MP3, WAV, M4A, OGG, FLAC, AAC<br>
+                    支持视频: MP4, WebM, AVI, MOV<br>
+                    最大文件大小: 100MB
+                </p>
+                <button type="button" class="btn btn-custom" onclick="document.getElementById('fileInput').click()">
+                    <i class="fas fa-folder-open me-2"></i>选择文件
+                </button>
+                <input type="file" id="fileInput" class="d-none" accept="audio/*,video/*">
+            </div>
+
+            <!-- 文件信息 -->
+            <div class="file-info" id="fileInfo">
+                <h6><i class="fas fa-file-audio me-2"></i>选中的文件</h6>
+                <div class="row">
+                    <div class="col-sm-4"><strong>文件名:</strong></div>
+                    <div class="col-sm-8" id="fileName"></div>
+                </div>
+                <div class="row">
+                    <div class="col-sm-4"><strong>文件大小:</strong></div>
+                    <div class="col-sm-8" id="fileSize"></div>
+                </div>
+                <div class="row">
+                    <div class="col-sm-4"><strong>文件类型:</strong></div>
+                    <div class="col-sm-8" id="fileType"></div>
+                </div>
+            </div>
+
+            <!-- 转录选项 -->
+            <div class="options-card">
+                <h5><i class="fas fa-cog me-2"></i>转录选项</h5>
+                <div class="row">
+                    <div class="col-md-4">
+                        <label class="form-label">语言</label>
+                        <select class="form-select" id="languageSelect">
+                            <option value="auto">自动检测</option>
+                            <option value="zh" selected>中文</option>
+                            <option value="en">English</option>
+                            <option value="ja">日本語</option>
+                            <option value="ko">한국어</option>
+                            <option value="es">Español</option>
+                            <option value="fr">Français</option>
+                            <option value="de">Deutsch</option>
+                            <option value="ru">Русский</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">AI模型</label>
+                        <select class="form-select" id="modelSelect">
+                            <option value="openai/gpt-4o-audio-preview">GPT-4o Audio (推荐)</option>
+                            <option value="google/gemini-3-flash-preview">Gemini Flash</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">分段长度(秒)</label>
+                        <input type="number" class="form-control" id="segmentLength" value="300" min="60" max="600" step="60">
+                    </div>
+                </div>
+                <div class="text-center mt-4">
+                    <button type="button" class="btn btn-custom btn-lg" id="startBtn" onclick="startTranscription()" disabled>
+                        <i class="fas fa-play me-2"></i>开始转录
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 进度显示 -->
+        <div class="progress-card" id="progressSection">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5><i class="fas fa-hourglass-half me-2"></i>处理进度</h5>
+                <span class="badge bg-primary" id="progressPercent">0%</span>
+            </div>
+            <div class="custom-progress mb-3">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <p class="text-muted mb-0" id="statusMessage">准备开始...</p>
+        </div>
+
+        <!-- 结果显示 -->
+        <div class="result-card" id="resultSection">
+            <h5><i class="fas fa-file-alt me-2"></i>转录结果</h5>
+
+            <!-- 统计信息 -->
+            <div class="stats-row" id="statsGrid">
+                <!-- 统计信息将在这里动态生成 -->
+            </div>
+
+            <!-- 转录文本 -->
+            <div class="result-text" id="resultText">
+                <!-- 转录文本将在这里显示 -->
+            </div>
+
+            <!-- 操作按钮 -->
+            <div class="d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-outline-primary" onclick="copyToClipboard()">
+                    <i class="fas fa-copy me-1"></i>复制文本
+                </button>
+                <button type="button" class="btn btn-outline-success" onclick="downloadTxt()">
+                    <i class="fas fa-download me-1"></i>下载TXT
+                </button>
+                <button type="button" class="btn btn-outline-info" onclick="downloadJson()">
+                    <i class="fas fa-file-code me-1"></i>下载JSON
+                </button>
+                <button type="button" class="btn btn-outline-secondary" onclick="resetForm()">
+                    <i class="fas fa-redo me-1"></i>重新开始
+                </button>
+            </div>
+        </div>
+
+        <!-- 警告和提示 -->
+        <div class="alert alert-info mt-4" role="alert">
+            <h6 class="alert-heading"><i class="fas fa-info-circle me-2"></i>使用说明</h6>
+            <ul class="mb-0">
+                <li>支持多种音频和视频格式，自动提取音频进行转录</li>
+                <li>大文件会自动分割处理，确保转录质量</li>
+                <li>转录完成后可下载文本文件或详细JSON报告</li>
+                <li>需要设置 OPENROUTER_API_KEY 环境变量</li>
+            </ul>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        let currentTaskId = null;
+        let selectedFile = null;
+        let pollInterval = null;
+
+        // DOM元素
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const fileInfo = document.getElementById('fileInfo');
+        const startBtn = document.getElementById('startBtn');
+        const progressSection = document.getElementById('progressSection');
+        const resultSection = document.getElementById('resultSection');
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            setupEventListeners();
+            loadConfig();
+        });
+
+        function setupEventListeners() {
+            // 文件拖拽
+            uploadArea.addEventListener('dragover', handleDragOver);
+            uploadArea.addEventListener('dragleave', handleDragLeave);
+            uploadArea.addEventListener('drop', handleDrop);
+
+            // 文件选择
+            fileInput.addEventListener('change', handleFileSelect);
+
+            // 上传区域点击
+            uploadArea.addEventListener('click', (e) => {
+                if (e.target !== fileInput) {
+                    fileInput.click();
+                }
+            });
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        }
+
+        function handleDragLeave(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        }
+
+        function handleFileSelect(e) {
+            if (e.target.files.length > 0) {
+                handleFile(e.target.files[0]);
+            }
+        }
+
+        function handleFile(file) {
+            selectedFile = file;
+
+            // 显示文件信息
+            document.getElementById('fileName').textContent = file.name;
+            document.getElementById('fileSize').textContent = formatFileSize(file.size);
+            document.getElementById('fileType').textContent = file.type || '未知';
+            fileInfo.style.display = 'block';
+
+            // 启用开始按钮
+            startBtn.disabled = false;
+
+            showAlert('文件选择成功！', 'success');
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function startTranscription() {
+            if (!selectedFile) {
+                showAlert('请先选择文件', 'danger');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+            formData.append('language', document.getElementById('languageSelect').value);
+            formData.append('model', document.getElementById('modelSelect').value);
+            formData.append('segment_length', document.getElementById('segmentLength').value);
+
+            // 禁用按钮并显示进度
+            startBtn.disabled = true;
+            progressSection.style.display = 'block';
+            resultSection.style.display = 'none';
+
+            // 发送文件
+            fetch('/api/upload', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    currentTaskId = data.task_id;
+                    startPolling();
+                    showAlert('文件上传成功，开始处理...', 'success');
+                } else {
+                    throw new Error(data.error || '上传失败');
+                }
+            })
+            .catch(error => {
+                showAlert('上传失败: ' + error.message, 'danger');
+                startBtn.disabled = false;
+                progressSection.style.display = 'none';
+            });
+        }
+
+        function startPolling() {
+            pollInterval = setInterval(checkTaskStatus, 2000);
+        }
+
+        function checkTaskStatus() {
+            if (!currentTaskId) return;
+
+            fetch(`/api/status/${currentTaskId}`)
+            .then(response => response.json())
+            .then(data => {
+                updateProgress(data);
+
+                if (data.status === 'completed') {
+                    clearInterval(pollInterval);
+                    loadResult();
+                } else if (data.status === 'error') {
+                    clearInterval(pollInterval);
+                    showAlert('处理失败: ' + data.message, 'danger');
+                    startBtn.disabled = false;
+                    progressSection.style.display = 'none';
+                }
+            })
+            .catch(error => {
+                console.error('状态检查失败:', error);
+            });
+        }
+
+        function updateProgress(status) {
+            const progress = status.progress || 0;
+            const message = status.message || '';
+
+            document.getElementById('progressPercent').textContent = progress + '%';
+            document.getElementById('progressFill').style.width = progress + '%';
+            document.getElementById('statusMessage').textContent = message;
+        }
+
+        function loadResult() {
+            fetch(`/api/result/${currentTaskId}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    displayResult(data.result);
+                    progressSection.style.display = 'none';
+                    resultSection.style.display = 'block';
+                    showAlert('转录完成！', 'success');
+                } else {
+                    throw new Error(data.error || '获取结果失败');
+                }
+            })
+            .catch(error => {
+                showAlert('获取结果失败: ' + error.message, 'danger');
+                startBtn.disabled = false;
+                progressSection.style.display = 'none';
+            });
+        }
+
+        function displayResult(result) {
+            // 显示统计信息
+            const stats = result.stats || {};
+            const statsHtml = `
+                <div class="stat-item">
+                    <div class="stat-value">${stats.total_segments || 0}</div>
+                    <div class="text-muted">总分段数</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">${stats.successful_segments || 0}</div>
+                    <div class="text-muted">成功分段</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">${(stats.success_rate || 0).toFixed(1)}%</div>
+                    <div class="text-muted">成功率</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">${(result.text || '').length}</div>
+                    <div class="text-muted">字符数</div>
+                </div>
+            `;
+            document.getElementById('statsGrid').innerHTML = statsHtml;
+
+            // 显示转录文本
+            document.getElementById('resultText').textContent = result.text || '暂无转录内容';
+        }
+
+        function copyToClipboard() {
+            const text = document.getElementById('resultText').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                showAlert('文本已复制到剪贴板', 'success');
+            }).catch(() => {
+                showAlert('复制失败', 'danger');
+            });
+        }
+
+        function downloadTxt() {
+            if (currentTaskId) {
+                window.open(`/api/download/${currentTaskId}/txt`);
+            }
+        }
+
+        function downloadJson() {
+            if (currentTaskId) {
+                window.open(`/api/download/${currentTaskId}/json`);
+            }
+        }
+
+        function resetForm() {
+            selectedFile = null;
+            currentTaskId = null;
+            fileInfo.style.display = 'none';
+            progressSection.style.display = 'none';
+            resultSection.style.display = 'none';
+            startBtn.disabled = true;
+            fileInput.value = '';
+        }
+
+        function loadConfig() {
+            fetch('/api/config')
+            .then(response => response.json())
+            .then(config => {
+                // 更新语言选项
+                const languageSelect = document.getElementById('languageSelect');
+                languageSelect.innerHTML = '';
+                config.available_languages.forEach(lang => {
+                    const option = document.createElement('option');
+                    option.value = lang.code;
+                    option.textContent = lang.name;
+                    if (lang.code === 'zh') option.selected = true;
+                    languageSelect.appendChild(option);
+                });
+
+                // 更新模型选项
+                const modelSelect = document.getElementById('modelSelect');
+                modelSelect.innerHTML = '';
+                config.available_models.forEach(model => {
+                    const option = document.createElement('option');
+                    option.value = model;
+                    option.textContent = model.includes('whisper') ? 'Whisper (推荐)' :
+                                       model.includes('gemini') ? 'Gemini Flash' : model;
+                    if (model.includes('whisper')) option.selected = true;
+                    modelSelect.appendChild(option);
+                });
+            })
+            .catch(error => {
+                console.error('加载配置失败:', error);
+            });
+        }
+
+        function showAlert(message, type) {
+            // 创建Bootstrap警告框
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+            alertDiv.style.cssText = 'top: 20px; right: 20px; z-index: 1050; min-width: 300px;';
+            alertDiv.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+
+            document.body.appendChild(alertDiv);
+
+            // 3秒后自动移除
+            setTimeout(() => {
+                alertDiv.remove();
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+﻿venv/
+newvenv/
+downloads/
+results/
+*.mp4
+*.mp3
+*.wav
+*.flac
+*.so
+*.pt
+*.bin
+__pycache__/
+credentials.json
+token.pickle
